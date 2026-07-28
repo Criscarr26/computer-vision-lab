@@ -1,41 +1,41 @@
 # Computer Vision Lab
 
-Colección de prácticas de visión por computadora con **OpenCV** desarrolladas en
-varias asignaturas del ITLA (Procesamiento de Imágenes, Reconocimiento de Escenas
-y Reconocimiento de Elementos), consolidadas por tema.
+Collection of computer vision exercises with **OpenCV** built across several
+ITLA courses (Image Processing, Scene Recognition and Element Recognition),
+consolidated by topic.
 
-## Contenido
+## Contents
 
-| Módulo | Tema |
+| Module | Topic |
 |---|---|
-| [01-procesamiento-imagenes](01-procesamiento-imagenes/) | Paquete modular en Python: filtros, histogramas y transformaciones geométricas, con imágenes de prueba |
-| [02-filtros](02-filtros/) | Filtros de suavizado (promedio, gaussiano, kernel lineal) aplicados a imágenes reales, y su rol como preprocesamiento para reconocimiento de escenas |
-| [03-bordes-contornos-features](03-bordes-contornos-features/) | Detección de bordes, contornos y características (Canny, contornos, features) con resultados incluidos |
-| [04-reconocimiento-escenas](04-reconocimiento-escenas/) | Detección de figuras geométricas y práctica de reconocimiento de escenas |
+| [01-procesamiento-imagenes](01-procesamiento-imagenes/) | Modular Python package: filters, histograms and geometric transformations, with test images |
+| [02-filtros](02-filtros/) | Smoothing filters (mean, Gaussian, linear kernel) applied to real images, and their role as preprocessing for scene recognition |
+| [03-bordes-contornos-features](03-bordes-contornos-features/) | Edge, contour and feature detection (Canny, contours, features) with results included |
+| [04-reconocimiento-escenas](04-reconocimiento-escenas/) | Geometric shape detection and scene recognition practice |
 
-Los notebooks conservan sus salidas ejecutadas, así que los resultados se pueden
-ver directamente en GitHub sin correr nada.
+The notebooks keep their executed outputs, so the results can be viewed directly
+on GitHub without running anything.
 
-## Uso
+## Usage
 
 ```bash
 pip install opencv-python numpy matplotlib
 ```
 
-- Los notebooks (`.ipynb`) corren en Jupyter o Google Colab.
-- El módulo 01 se ejecuta con `python main.py` desde su carpeta.
-- `02-filtros/run_filtros.py` funciona tanto en local (ventanas de OpenCV) como
-  en Colab (subida de archivos y matplotlib) — detecta el entorno automáticamente.
+- The notebooks (`.ipynb`) run in Jupyter or Google Colab.
+- Module 01 runs with `python main.py` from its folder.
+- `02-filtros/run_filtros.py` works both locally (OpenCV windows) and on
+  Colab (file upload and matplotlib) — it detects the environment automatically.
 
-## Temas cubiertos
+## Topics covered
 
-- Filtros de convolución: promedio, gaussiano y kernels personalizados
-- Histogramas y ecualización
-- Transformaciones geométricas (escalado, rotación)
-- Detección de bordes y contornos, extracción de features
-- Detección de figuras geométricas
-- Preprocesamiento de imágenes como etapa de un pipeline de reconocimiento
+- Convolution filters: mean, Gaussian and custom kernels
+- Histograms and equalization
+- Geometric transformations (scaling, rotation)
+- Edge and contour detection, feature extraction
+- Geometric shape detection
+- Image preprocessing as a stage of a recognition pipeline
 
-## Licencia
+## License
 
 [MIT](LICENSE)
