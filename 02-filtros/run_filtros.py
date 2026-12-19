@@ -1,68 +1,87 @@
+import argparse
+from pathlib import Path
+
 import cv2
 import numpy as np
 
-# detecta si se está ejecutando en Colab
-IN_COLAB = False
-try:
-    import google.colab
-    IN_COLAB = True
-except ImportError:
-    pass
-
-paths = []
-if IN_COLAB:
-    # usar el widget de subida de Colab
-    from google.colab import files
-    print("Sube tres imágenes mediante el selector de archivos:")
-    uploaded = files.upload()
-    # uploaded es dict: nombre->bytes
-    paths = list(uploaded.keys())
-    if len(paths) != 3:
-        raise ValueError("Debe subir exactamente tres imágenes.")
-else:
-    # solicitar al usuario las tres rutas de imagen en local
-    print("Introduce las rutas completas de las tres imágenes (una por línea):")
-    for i in range(1,4):
-        ruta = input(f"Ruta imagen {i}: ").strip()
-        if ruta:
-            paths.append(ruta)
-    if len(paths) != 3:
-        print("Se necesitan exactamente tres rutas. Saliendo.")
-        sys.exit(1)
 
 def apply_filters(img):
-    blur = cv2.blur(img, ksize=(5,5))
-    gauss = cv2.GaussianBlur(img, ksize=(5,5), sigmaX=0)
-    kernel = np.ones((5,5), dtype=np.float32) / 25.0
+    if not isinstance(img, np.ndarray) or img.size == 0:
+        raise ValueError("Expected a non-empty NumPy image array")
+    blur = cv2.blur(img, ksize=(5, 5))
+    gaussian = cv2.GaussianBlur(img, ksize=(5, 5), sigmaX=0)
+    kernel = np.ones((5, 5), dtype=np.float32) / 25.0
     linear = cv2.filter2D(img, ddepth=-1, kernel=kernel)
-    return blur, gauss, linear
+    return {"mean": blur, "gaussian": gaussian, "linear": linear}
 
-for path in paths:
-    img = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
-    if img is None:
-        print(f"No se pudo abrir {path}")
-        continue
-    b,g,l = apply_filters(img)
-    if IN_COLAB:
-        # mostrar inline con matplotlib
-        import matplotlib.pyplot as plt
-        plt.figure(figsize=(12,3))
-        for j,im in enumerate([img,b,g,l]):
-            titles = ["Original","Promedio","Gaussiano","Lineal"]
-            plt.subplot(1,4,j+1)
-            plt.imshow(im, cmap="gray")
-            plt.title(titles[j])
-            plt.axis("off")
-        plt.suptitle(path, y=1.05, fontsize=14)
-        plt.show()
+
+def _load_colab_images():
+    from google.colab import files
+
+    uploaded = files.upload()
+    if len(uploaded) != 3:
+        raise ValueError("Upload exactly three images.")
+    return [(name, cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE))
+            for name, data in uploaded.items()]
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Apply smoothing filters to three grayscale images.")
+    parser.add_argument("images", nargs="*", help="Image paths; prompts for three paths when omitted.")
+    parser.add_argument("--output-dir", type=Path, help="Save filtered images here instead of opening windows.")
+    args = parser.parse_args(argv)
+
+    try:
+        import google.colab  # noqa: F401
+        in_colab = True
+    except ImportError:
+        in_colab = False
+
+    if in_colab and not args.images:
+        images = _load_colab_images()
     else:
-        # mostrar resultados en ventanas emergentes
-        cv2.imshow(f"{path} - Original", img)
-        cv2.imshow(f"{path} - Promedio", b)
-        cv2.imshow(f"{path} - Gaussiano", g)
-        cv2.imshow(f"{path} - Lineal", l)
-        print(f"Mostrando resultados para {path}. Presiona cualquier tecla para cerrar las ventanas...")
-        cv2.waitKey(0)
-        cv2.destroyAllWindows()
+        paths = args.images
+        if not paths:
+            paths = [input(f"Image path {index}: ").strip() for index in range(1, 4)]
+        if len(paths) != 3 or any(not path for path in paths):
+            parser.error("provide exactly three non-empty image paths")
+        images = [(path, cv2.imread(path, cv2.IMREAD_GRAYSCALE)) for path in paths]
 
-print("Listo")
+    for name, image in images:
+        if image is None:
+            print(f"Could not read image: {name}")
+            continue
+        filtered = apply_filters(image)
+        if args.output_dir:
+            args.output_dir.mkdir(parents=True, exist_ok=True)
+            stem = Path(name).stem or "uploaded"
+            for filter_name, result in filtered.items():
+                destination = args.output_dir / f"{stem}_{filter_name}.png"
+                if not cv2.imwrite(str(destination), result):
+                    raise OSError(f"Could not save image to {destination}")
+            print(f"Saved filtered results for {name} to {args.output_dir}")
+        elif in_colab:
+            import matplotlib.pyplot as plt
+
+            titles = ["Original", "Mean", "Gaussian", "Linear"]
+            plt.figure(figsize=(12, 3))
+            for index, result in enumerate([image, *filtered.values()]):
+                plt.subplot(1, 4, index + 1)
+                plt.imshow(result, cmap="gray")
+                plt.title(titles[index])
+                plt.axis("off")
+            plt.suptitle(name)
+            plt.show()
+        else:
+            cv2.imshow(f"{name} - Original", image)
+            for filter_name, result in filtered.items():
+                cv2.imshow(f"{name} - {filter_name}", result)
+            print(f"Showing {name}. Press any key to close the windows.")
+            cv2.waitKey(0)
+            cv2.destroyAllWindows()
+
+    print("Done")
+
+
+if __name__ == "__main__":
+    main()

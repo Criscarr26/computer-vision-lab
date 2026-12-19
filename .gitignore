@@ -1,6 +1,7 @@
-﻿__pycache__/
+__pycache__/
 *.py[cod]
 .venv/
+resultados/
 .ipynb_checkpoints/
 .DS_Store
 Thumbs.db

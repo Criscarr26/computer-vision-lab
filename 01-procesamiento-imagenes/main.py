@@ -1,12 +1,33 @@
-from transformaciones import *
-from histogramas import *
-from filtros import *
-from utils import cargar_imagen, procesar_imagen
+import argparse
+from pathlib import Path
 
-# Cargar imágenes
-color = cargar_imagen("procesamiento_imagenes/imagenes/color.jpg")
-gris = cargar_imagen("procesamiento_imagenes/imagenes/gris.jpg", escala_grises=True)
+from utils import MODULE_DIR, PROJECT_ROOT, cargar_imagen, procesar_imagen
 
-# Procesar cada imagen
-procesar_imagen(color, "Color")
-procesar_imagen(gris, "Gris")
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Process the bundled color and grayscale sample images.")
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=PROJECT_ROOT / "resultados",
+        help="Directory where processed images are saved (default: resultados).",
+    )
+    parser.add_argument(
+        "--show",
+        action="store_true",
+        help="Open the gamma-corrected image in a GUI window after processing.",
+    )
+    args = parser.parse_args(argv)
+
+    samples = (
+        (MODULE_DIR / "imagenes" / "color.jpg", "Color", False),
+        (MODULE_DIR / "imagenes" / "gris.jpg", "Grayscale", True),
+    )
+    for path, label, grayscale in samples:
+        image = cargar_imagen(path, escala_grises=grayscale)
+        results = procesar_imagen(image, label, args.output_dir, args.show)
+        print(f"Processed {label}: saved {len(results)} outputs to {args.output_dir / label.lower()}")
+
+
+if __name__ == "__main__":
+    main()

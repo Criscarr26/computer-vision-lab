@@ -1,53 +1,69 @@
+from pathlib import Path
+
 import cv2
-import os
-from transformaciones import imagen_negativa, correccion_gamma, escalado_lineal, escalado_logaritmico
-from histogramas import ecualizacion_histograma, ecualizacion_adaptativa
+import numpy as np
+
+from transformaciones import (
+    correccion_gamma,
+    escalado_lineal,
+    escalado_logaritmico,
+    imagen_negativa,
+)
+from histogramas import ecualizacion_adaptativa, ecualizacion_histograma
 from filtros import aplicar_filtros
 
-def guardar_imagen(nombre, img, carpeta):
-    ruta = os.path.join(os.path.dirname(__file__), "..", "resultados", carpeta)
-    ruta = os.path.abspath(ruta)
-    os.makedirs(ruta, exist_ok=True)
-    cv2.imwrite(os.path.join(ruta, f"{nombre}.jpg"), img)
+
+MODULE_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = MODULE_DIR.parent
+
+
+def _validar_imagen(img):
+    if not isinstance(img, np.ndarray) or img.size == 0:
+        raise ValueError("Expected a non-empty NumPy image array")
+
+
+def guardar_imagen(nombre, img, carpeta, output_root=None):
+    _validar_imagen(img)
+    root = Path(output_root) if output_root is not None else PROJECT_ROOT / "resultados"
+    output_dir = root / carpeta
+    output_dir.mkdir(parents=True, exist_ok=True)
+    ruta = output_dir / f"{nombre}.jpg"
+    if not cv2.imwrite(str(ruta), img):
+        raise OSError(f"Could not save image to {ruta}")
+    return ruta
+
 
 def cargar_imagen(ruta, escala_grises=False):
-    # Asegura que la ruta sea absoluta, relativa a este archivo
-    ruta_absoluta = ruta
-    if not os.path.isabs(ruta):
-        ruta_absoluta = os.path.join(os.path.dirname(__file__), '..', '..', ruta)
-        ruta_absoluta = os.path.abspath(ruta_absoluta)
-    if escala_grises:
-        return cv2.imread(ruta_absoluta, cv2.IMREAD_GRAYSCALE)
-    else:
-        return cv2.imread(ruta_absoluta)
+    path = Path(ruta)
+    if not path.is_absolute():
+        path = PROJECT_ROOT / path
+    if not path.is_file():
+        raise FileNotFoundError(f"Image file does not exist: {path}")
+    flag = cv2.IMREAD_GRAYSCALE if escala_grises else cv2.IMREAD_COLOR
+    imagen = cv2.imread(str(path), flag)
+    if imagen is None:
+        raise FileNotFoundError(f"Could not read image: {path}")
+    return imagen
 
-def procesar_imagen(img, tipo="Imagen"):
-    print(f"\nProcesando: {tipo}")
-    carpeta = tipo.lower()
 
-    # Transformaciones
-    img_neg = imagen_negativa(img)
-    img_gamma = correccion_gamma(img, 2.2)
-    img_lin = escalado_lineal(img)
-    img_log = escalado_logaritmico(img)
+def procesar_imagen(img, tipo="Image", output_root=None, show=False):
+    _validar_imagen(img)
+    results = {
+        "negative": imagen_negativa(img),
+        "gamma": correccion_gamma(img, 2.2),
+        "linear_scale": escalado_lineal(img),
+        "log_scale": escalado_logaritmico(img),
+        "histogram_equalization": ecualizacion_histograma(img),
+        "clahe": ecualizacion_adaptativa(img),
+    }
+    results.update({f"filter_{name.lower()}": image
+                    for name, image in aplicar_filtros(img).items()})
 
-    guardar_imagen("negativa", img_neg, carpeta)
-    guardar_imagen("gamma", img_gamma, carpeta)
-    guardar_imagen("escalado_lineal", img_lin, carpeta)
-    guardar_imagen("escalado_log", img_log, carpeta)
+    for name, result in results.items():
+        guardar_imagen(name, result, tipo.lower(), output_root)
 
-    # Histogramas
-    hist_ec = ecualizacion_histograma(img)
-    hist_clahe = ecualizacion_adaptativa(img)
-
-    guardar_imagen("ecualizacion", hist_ec, carpeta)
-    guardar_imagen("clahe", hist_clahe, carpeta)
-
-    # Filtros
-    filtros = aplicar_filtros(img)
-    for nombre_filtro, resultado in filtros.items():
-        guardar_imagen(f"filtro_{nombre_filtro.lower()}", resultado, carpeta)
-
-    # Mostrar alguno si quieres
-    cv2.imshow(f"{tipo} - Gamma", img_gamma)
-    cv2.waitKey(0)
+    if show:
+        cv2.imshow(f"{tipo} - Gamma", results["gamma"])
+        cv2.waitKey(0)
+        cv2.destroyAllWindows()
+    return results

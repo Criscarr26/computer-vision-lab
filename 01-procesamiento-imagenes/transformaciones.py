@@ -9,6 +9,8 @@ def imagen_negativa(img):
 
 # Corrige brillo usando gamma
 def correccion_gamma(img, gamma=2.0):
+    if gamma <= 0:
+        raise ValueError("gamma must be greater than zero")
     tabla = np.array([((i / 255.0) ** (1.0 / gamma)) * 255 for i in range(256)]).astype("uint8")
     return cv2.LUT(img, tabla)
 
