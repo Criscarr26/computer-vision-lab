@@ -1,6 +1,6 @@
 # Computer Vision Lab
 
-A collection of Python and Jupyter exercises for image processing, filtering, edge and contour detection, feature extraction, and geometric scene recognition. The notebooks retain their executed outputs for review on GitHub.
+A collection of Python and Jupyter exercises for image processing, filtering, edge and contour detection, feature extraction, and geometric scene recognition. The notebooks retain their executed outputs for review on GitHub. Their markdown and comments are in English; in notebooks with saved outputs, printed labels stay in Spanish so they match those outputs.
 
 ## Problem and approach
 
