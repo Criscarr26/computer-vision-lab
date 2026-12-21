@@ -24,7 +24,7 @@ def ecualizacion_histograma(img):
         ycrcb[:, :, 0] = cv2.equalizeHist(ycrcb[:, :, 0])
         return cv2.cvtColor(ycrcb, cv2.COLOR_YCrCb2BGR)
 
-# Usa CLAHE para mejorar contraste
+# Use CLAHE to improve contrast
 def ecualizacion_adaptativa(img):
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
     if len(img.shape) == 2:
